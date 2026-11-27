@@ -1,0 +1,1109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pente Coach</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#1b2430">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
+<style>
+/* Layout: big wooden board on the left, a coaching column on the right (stacks under the board on phones). */
+:root{
+  --bg:#e9edf1;
+  --panel:#ffffff;
+  --panel-2:#f3f5f8;
+  --ink:#17202a;
+  --muted:#56616d;
+  --line:#d3d9e0;
+  --accent:#2457d6;
+  --accent-ink:#ffffff;
+  --you:#1d2733;
+  --cpu:#c8ccd2;
+  --cpu-edge:#8d949c;
+  --q-best:#13824a;
+  --q-good:#4f9a2a;
+  --q-inacc:#a87800;
+  --q-mistake:#cf5f00;
+  --q-blunder:#c81e36;
+  --good-bg:#e5f4ea;
+  --bad-bg:#fbe7ea;
+  --info-bg:#e8eefc;
+  --shadow:0 1px 2px rgba(20,30,45,.08),0 8px 24px rgba(20,30,45,.08);
+  --font-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --font-body:"Atkinson Hyperlegible","Segoe UI",system-ui,-apple-system,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10151b; --panel:#19212a; --panel-2:#212b36; --ink:#eef2f6; --muted:#a3aebb; --line:#2e3946;
+    --accent:#7aa0ff; --accent-ink:#0d1420; --you:#0b0f14; --cpu:#e9ecef; --cpu-edge:#9aa3ad;
+    --q-best:#3ccf7e; --q-good:#8fd45a; --q-inacc:#f2c230; --q-mistake:#ff9a3d; --q-blunder:#ff5d6e;
+    --good-bg:#16301f; --bad-bg:#3a1a20; --info-bg:#1c2740;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10151b; --panel:#19212a; --panel-2:#212b36; --ink:#eef2f6; --muted:#a3aebb; --line:#2e3946;
+  --accent:#7aa0ff; --accent-ink:#0d1420; --you:#0b0f14; --cpu:#e9ecef; --cpu-edge:#9aa3ad;
+  --q-best:#3ccf7e; --q-good:#8fd45a; --q-inacc:#f2c230; --q-mistake:#ff9a3d; --q-blunder:#ff5d6e;
+  --good-bg:#16301f; --bad-bg:#3a1a20; --info-bg:#1c2740;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font-body); font-size:16px; line-height:1.45;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+  padding-block:14px 28px;
+}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.top{max-width:1280px;margin:0 auto 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand h1{font-family:var(--font-display);font-weight:800;font-size:1.7rem;letter-spacing:-.01em;margin:0;line-height:1}
+.brand small{display:block;font-family:var(--font-body);font-weight:400;font-size:.85rem;color:var(--muted);letter-spacing:0;margin-top:3px}
+.status{
+  margin:0;font-weight:700;font-size:1.05rem;padding:8px 14px;border-radius:999px;background:var(--panel);
+  border:1px solid var(--line);display:flex;align-items:center;gap:10px;min-height:42px
+}
+.status .dot{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.25)}
+.status .dot.you{background:radial-gradient(circle at 35% 30%,#6b6f75,#08090a 70%)}
+.status .dot.cpu{background:radial-gradient(circle at 35% 30%,#fff,#bfc5cb 80%)}
+.status.thinking .dot{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(.7);opacity:.6}}
+
+.layout{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:20px;align-items:start}
+@media (max-width:940px){.layout{grid-template-columns:minmax(0,1fr)}}
+
+.board-area{min-width:0;display:flex;flex-direction:column;align-items:center;gap:10px}
+.board-wrap{position:relative;width:100%;max-width:min(100%, calc(100vh - 110px));min-width:0;aspect-ratio:1/1}
+@media (max-width:940px){.board-wrap{max-width:100%}}
+#board{display:block;width:100%;height:100%;border-radius:14px;box-shadow:0 2px 0 #8a5a22,0 14px 34px rgba(40,22,5,.35);touch-action:manipulation;cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:.9rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:50%;display:inline-block;border:3px solid}
+
+.result{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,14,20,.45);border-radius:14px}
+.result-box{background:var(--panel);color:var(--ink);padding:24px 28px;border-radius:16px;text-align:center;box-shadow:var(--shadow);max-width:86%}
+.result-box h2{font-family:var(--font-display);font-size:2rem;margin:0 0 6px;font-weight:800}
+.result-box p{margin:0 0 16px;color:var(--muted)}
+
+.side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);min-width:0}
+.card h2{font-family:var(--font-display);font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 10px}
+
+/* Win odds */
+.odds-row{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.odds-side{display:flex;flex-direction:column}
+.odds-side.right{text-align:right;align-items:flex-end}
+.odds-name{font-size:.9rem;color:var(--muted);display:flex;align-items:center;gap:6px}
+.odds-pct{font-family:var(--font-display);font-weight:800;font-size:2.3rem;line-height:1;font-variant-numeric:tabular-nums}
+.bar{height:18px;border-radius:999px;overflow:hidden;display:flex;margin:10px 0 8px;border:1px solid var(--line);background:var(--cpu)}
+.bar .you{background:var(--you);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.bar .cpu{flex:1;background:var(--cpu)}
+.verdict{font-weight:700;margin:0}
+.spark{width:100%;height:64px;display:block;margin-top:8px}
+.spark-cap{font-size:.78rem;color:var(--muted);margin:2px 0 0}
+.stone-ico{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none}
+.stone-ico.you{background:radial-gradient(circle at 35% 30%,#6b6f75,#08090a 70%)}
+.stone-ico.cpu{background:radial-gradient(circle at 35% 30%,#fff,#bfc5cb 80%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)}
+
+/* Feedback */
+.fb-head{display:flex;align-items:center;gap:12px}
+.badge{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-family:var(--font-display);font-weight:800;font-size:1.3rem;color:#fff;flex:none;background:var(--muted)}
+.fb-title{font-family:var(--font-display);font-weight:800;font-size:1.45rem;line-height:1.1;margin:0}
+.fb-sub{margin:2px 0 0;color:var(--muted);font-size:.92rem;font-variant-numeric:tabular-nums}
+.notes{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.notes li{padding:8px 10px;border-radius:9px;background:var(--info-bg);font-size:.95rem}
+.notes li.good{background:var(--good-bg)}
+.notes li.bad{background:var(--bad-bg)}
+.q-best{background:var(--q-best)} .q-good{background:var(--q-good)} .q-inacc{background:var(--q-inacc)}
+.q-mistake{background:var(--q-mistake)} .q-blunder{background:var(--q-blunder)} .q-none{background:var(--accent)}
+.c-best{color:var(--q-best)} .c-good{color:var(--q-good)} .c-inacc{color:var(--q-inacc)} .c-mistake{color:var(--q-mistake)} .c-blunder{color:var(--q-blunder)}
+
+/* Warnings */
+.warn{border-radius:12px;padding:10px 14px;font-weight:700;background:var(--bad-bg);border:1px solid var(--q-blunder);width:100%;max-width:min(100%, calc(100vh - 110px))}
+@media (max-width:940px){.warn{max-width:100%}}
+.warn.mild{background:var(--info-bg);border-color:var(--accent);font-weight:400}
+
+/* Captures */
+.caps-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0}
+.caps-row .who{display:flex;align-items:center;gap:8px;font-weight:700}
+.pips{display:flex;gap:5px}
+.pip{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);background:transparent}
+.pip.on{border-color:transparent;background:var(--accent)}
+.pip.on.cpu{background:var(--q-mistake)}
+.caps-note{font-size:.85rem;color:var(--muted);margin:6px 0 0}
+
+/* Controls */
+.btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.btn{border:1px solid var(--line);background:var(--panel-2);border-radius:10px;padding:11px 8px;font-weight:700;cursor:pointer;min-height:46px}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.opts label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted)}
+.opts select{padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);min-height:44px;font-size:1rem}
+.toggles{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px}
+.toggles label{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.95rem}
+.toggles input{width:20px;height:20px;accent-color:var(--accent)}
+.hint-text{font-size:.9rem;color:var(--muted);margin:10px 0 0}
+
+/* History */
+.hist{list-style:none;margin:0;padding:0;max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;font-variant-numeric:tabular-nums}
+.hist li{display:grid;grid-template-columns:2.2em 1.2em 3.2em minmax(0,1fr);align-items:center;gap:6px;padding:5px 6px;border-radius:8px;font-size:.93rem}
+.hist li:nth-child(odd){background:var(--panel-2)}
+.hist .n{color:var(--muted)}
+.hist .tag{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{color:var(--muted);font-size:.92rem;margin:0}
+
+details.card summary{cursor:pointer;font-family:var(--font-display);font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+details.card ul{margin:10px 0 0;padding-left:1.1em;display:flex;flex-direction:column;gap:6px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+      <defs>
+        <radialGradient id="gb" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#6b6f75"/><stop offset=".7" stop-color="#08090a"/></radialGradient>
+        <radialGradient id="gw" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#bfc5cb"/></radialGradient>
+      </defs>
+      <rect x="1" y="1" width="38" height="38" rx="9" fill="#dcae62"/>
+      <path d="M1 20h38M20 1v38" stroke="#6b4318" stroke-width="1.2" opacity=".7"/>
+      <circle cx="13" cy="20" r="7" fill="url(#gb)"/><circle cx="27" cy="20" r="7" fill="url(#gw)" stroke="rgba(0,0,0,.3)"/>
+    </svg>
+    <h1>Pente Coach<small>Five in a row or five captures wins</small></h1>
+  </div>
+  <p class="status" id="status" aria-live="polite"><span class="dot you"></span><span id="statusText">Your turn</span></p>
+</header>
+
+<main class="layout">
+  <section class="board-area">
+    <div class="board-wrap" id="boardWrap">
+      <canvas id="board" tabindex="0" aria-label="Pente board, 19 by 19. Use arrow keys to move and Enter to place a stone."></canvas>
+      <div class="result" id="result" hidden>
+        <div class="result-box">
+          <h2 id="resultTitle">You win!</h2>
+          <p id="resultText">Five in a row.</p>
+          <button class="btn primary" id="resultNew" type="button">Play again</button>
+        </div>
+      </div>
+    </div>
+    <div class="warn" id="warn" hidden aria-live="polite"></div>
+    <div class="legend" id="legend">
+      <span><i style="border-color:#e0242f"></i>Computer wins here</span>
+      <span><i style="border-color:#f2b600"></i>Block the computer's three</span>
+      <span><i style="border-color:#ff8a00"></i>Computer can capture here</span>
+      <span><i style="border-color:#18a558"></i>Hint / better move</span>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="card" aria-labelledby="oddsH">
+      <h2 id="oddsH">Chance to win</h2>
+      <div class="odds-row">
+        <div class="odds-side">
+          <span class="odds-name"><span class="stone-ico you"></span>You</span>
+          <span class="odds-pct" id="pYou">50%</span>
+        </div>
+        <div class="odds-side right">
+          <span class="odds-name">Computer<span class="stone-ico cpu"></span></span>
+          <span class="odds-pct" id="pCpu">50%</span>
+        </div>
+      </div>
+      <div class="bar" role="img" id="bar" aria-label="Your chance to win: 50 percent"><div class="you" id="barYou" style="width:50%"></div><div class="cpu"></div></div>
+      <p class="verdict" id="verdict">Even game</p>
+      <svg class="spark" id="spark" viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <p class="spark-cap">Your win chance after each move. The line in the middle is 50%.</p>
+    </section>
+
+    <section class="card" aria-labelledby="fbH">
+      <h2 id="fbH">Your last move</h2>
+      <div class="fb-head">
+        <div class="badge q-none" id="fbBadge">?</div>
+        <div>
+          <p class="fb-title" id="fbTitle">Make your first move</p>
+          <p class="fb-sub" id="fbSub">Tap any point near the middle of the board.</p>
+        </div>
+      </div>
+      <ul class="notes" id="fbNotes" aria-live="polite"></ul>
+    </section>
+
+    <section class="card" aria-labelledby="capH">
+      <h2 id="capH">Captured pairs</h2>
+      <div class="caps-row"><span class="who"><span class="stone-ico you"></span>You</span><span class="pips" id="capsYou"></span></div>
+      <div class="caps-row"><span class="who"><span class="stone-ico cpu"></span>Computer</span><span class="pips" id="capsCpu"></span></div>
+      <p class="caps-note">Trap exactly two enemy stones between yours to capture them. Five captures wins.</p>
+    </section>
+
+    <section class="card" aria-labelledby="ctlH">
+      <h2 id="ctlH">Game</h2>
+      <div class="btns">
+        <button class="btn" id="hintBtn" type="button">Hint</button>
+        <button class="btn" id="undoBtn" type="button">Undo</button>
+        <button class="btn primary" id="newBtn" type="button">New game</button>
+      </div>
+      <div class="opts">
+        <label for="level">Computer strength
+          <select id="level">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </label>
+        <label for="first">Who goes first
+          <select id="first">
+            <option value="you" selected>You</option>
+            <option value="cpu">Computer</option>
+          </select>
+        </label>
+      </div>
+      <div class="toggles">
+        <label for="alerts"><input type="checkbox" id="alerts" checked>Danger alerts</label>
+        <label for="sound"><input type="checkbox" id="sound" checked>Sound</label>
+      </div>
+      <p class="hint-text" id="ctlNote">New game settings take effect when you press New game.</p>
+    </section>
+
+    <section class="card" aria-labelledby="histH">
+      <h2 id="histH">Moves</h2>
+      <ol class="hist" id="hist"></ol>
+      <p class="empty" id="histEmpty">No moves yet.</p>
+    </section>
+
+    <details class="card">
+      <summary>How to play</summary>
+      <ul>
+        <li>You play the <b>black</b> stones. Take turns placing one stone on any empty point.</li>
+        <li><b>Win</b> by getting five of your stones in a row (across, down or diagonal), or by capturing five pairs.</li>
+        <li><b>Capture</b> by trapping exactly two enemy stones between two of yours, like ● ○ ○ ●. The two stones are removed.</li>
+        <li>Placing a stone between two enemy stones yourself is safe. Only the player who closes the trap captures.</li>
+        <li>After each move, the coach rates it from <span class="c-best"><b>Best</b></span> to <span class="c-blunder"><b>Blunder</b></span> and shows a better spot when there was one.</li>
+        <li>On a phone, tap once to preview and tap the same point again to place.</li>
+      </ul>
+    </details>
+  </aside>
+</main>
+
+<script>
+// ==ENGINE START==
+const N = 19, NN = N * N, CENTER = 9 * N + 9;
+const COLS = 'ABCDEFGHJKLMNOPQRST';
+const DIRS = [[1,0],[0,1],[1,1],[1,-1]];
+const DIR8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
+const W = [0, 1, 12, 120, 1200];
+const CAPV = [0, 220, 520, 1150, 2700, 0];
+const WIN = 1000000;
+const inb = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
+const cellName = p => COLS[p % N] + (N - Math.floor(p / N));
+
+// Precompute every 5-cell line segment (for patterns) and 4-cell segment (for captures).
+const W5 = [], W4 = [], cellWinL = Array.from({ length: NN }, () => []);
+for (const [dx, dy] of DIRS) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+  if (inb(x + 4 * dx, y + 4 * dy)) {
+    const id = W5.length / 5;
+    for (let i = 0; i < 5; i++) { const q = (y + i * dy) * N + x + i * dx; W5.push(q); cellWinL[q].push(id); }
+  }
+  if (inb(x + 3 * dx, y + 3 * dy)) for (let i = 0; i < 4; i++) W4.push((y + i * dy) * N + x + i * dx);
+}
+const W5A = Int16Array.from(W5), W4A = Int16Array.from(W4);
+const NW5 = W5A.length / 5, NW4 = W4A.length / 4;
+const cellWin = cellWinL.map(a => Int16Array.from(a));
+
+function newState() { return { b: new Int8Array(NN), caps: [0, 0, 0] }; }
+
+function place(s, p, c) {
+  const b = s.b, o = 3 - c, x = p % N, y = (p / N) | 0;
+  b[p] = c; let cap = null;
+  for (const [dx, dy] of DIR8) {
+    if (!inb(x + 3 * dx, y + 3 * dy)) continue;
+    const d = dy * N + dx, p1 = p + d, p2 = p1 + d, p3 = p2 + d;
+    if (b[p1] === o && b[p2] === o && b[p3] === c) { b[p1] = 0; b[p2] = 0; (cap || (cap = [])).push(p1, p2); }
+  }
+  if (cap) s.caps[c] += cap.length / 2;
+  return { p, c, cap };
+}
+function unplace(s, r) {
+  s.b[r.p] = 0;
+  if (r.cap) { const o = 3 - r.c; for (const q of r.cap) s.b[q] = o; s.caps[r.c] -= r.cap.length / 2; }
+}
+function fiveLine(b, p, c) {
+  const x = p % N, y = (p / N) | 0;
+  for (const [dx, dy] of DIRS) {
+    const line = [p];
+    for (let k = 1; inb(x + k * dx, y + k * dy) && b[(y + k * dy) * N + x + k * dx] === c; k++) line.push((y + k * dy) * N + x + k * dx);
+    for (let k = 1; inb(x - k * dx, y - k * dy) && b[(y - k * dy) * N + x - k * dx] === c; k++) line.unshift((y - k * dy) * N + x - k * dx);
+    if (line.length >= 5) return line;
+  }
+  return null;
+}
+const isWinAfter = (s, p, c) => s.caps[c] >= 5 || !!fiveLine(s.b, p, c);
+
+// Static evaluation from the point of view of `side`, who is about to move.
+function evaluate(s, side) {
+  const b = s.b; let s1 = 0, s2 = 0, f1 = 0, f2 = 0, t1 = 0, t2 = 0;
+  for (let w = 0, k = 0; w < NW5; w++, k += 5) {
+    let c1 = 0, c2 = 0;
+    for (let i = 0; i < 5; i++) { const v = b[W5A[k + i]]; if (v === 1) c1++; else if (v === 2) c2++; }
+    if (c1 && c2) continue;
+    if (c1) { s1 += W[c1]; if (c1 === 4) f1++; } else if (c2) { s2 += W[c2]; if (c2 === 4) f2++; }
+  }
+  for (let w = 0, k = 0; w < NW4; w++, k += 4) {
+    const v = b[W4A[k + 1]];
+    if (!v || b[W4A[k + 2]] !== v) continue;
+    const o = 3 - v, va = b[W4A[k]], vd = b[W4A[k + 3]];
+    if ((va === o && vd === 0) || (va === 0 && vd === o)) { if (o === 1) t1++; else t2++; }
+  }
+  const opp = 3 - side;
+  const sc = [0, s1, s2], f = [0, f1, f2], t = [0, t1, t2];
+  if (f[side] > 0) return 50000;
+  if (s.caps[side] >= 4 && t[side] > 0) return 50000;
+  if (f[opp] >= 2) return -40000;
+  if (s.caps[opp] >= 4 && t[opp] >= 2) return -40000;
+  const capGain = c => CAPV[Math.min(4, s.caps[c] + 1)] - CAPV[s.caps[c]] + 120;
+  return sc[side] * 1.15 - sc[opp]
+    + CAPV[s.caps[side]] - CAPV[s.caps[opp]]
+    + t[side] * capGain(side) * 0.8 - t[opp] * capGain(opp) * 0.35;
+}
+
+const stamp = new Int32Array(NN); let stampId = 0;
+function candidates(s) {
+  const b = s.b, out = []; stampId++;
+  for (let p = 0; p < NN; p++) {
+    if (!b[p]) continue;
+    const x = p % N, y = (p / N) | 0;
+    for (let dy = -2; dy <= 2; dy++) {
+      const yy = y + dy; if (yy < 0 || yy >= N) continue;
+      for (let dx = -2; dx <= 2; dx++) {
+        const xx = x + dx; if (xx < 0 || xx >= N) continue;
+        const q = yy * N + xx;
+        if (!b[q] && stamp[q] !== stampId) { stamp[q] = stampId; out.push(q); }
+      }
+    }
+  }
+  if (!out.length && !b[CENTER]) out.push(CENTER);
+  return out;
+}
+
+// Cheap one-move score used to order and prune candidate moves.
+function quickScore(s, p, c) {
+  const b = s.b, o = 3 - c; let att = 0, def = 0;
+  const ws = cellWin[p];
+  for (let i = 0; i < ws.length; i++) {
+    const k = ws[i] * 5; let own = 0, opp = 0;
+    for (let j = 0; j < 5; j++) { const v = b[W5A[k + j]]; if (v === c) own++; else if (v === o) opp++; }
+    if (!opp) att += own >= 4 ? 100000 : W[own + 1] - W[own];
+    if (!own) def += opp >= 4 ? 50000 : W[opp + 1] - W[opp];
+  }
+  const x = p % N, y = (p / N) | 0;
+  for (const [dx, dy] of DIR8) {
+    const d = dy * N + dx;
+    if (inb(x + 3 * dx, y + 3 * dy)) {
+      const v1 = b[p + d], v2 = b[p + 2 * d], v3 = b[p + 3 * d];
+      if (v1 === o && v2 === o && v3 === c) att += s.caps[c] >= 4 ? 100000 : 300 + CAPV[s.caps[c] + 1] - CAPV[s.caps[c]];
+      if (v1 === c && v2 === c && v3 === o) def += s.caps[o] >= 4 ? 40000 : 300 + CAPV[s.caps[o] + 1] - CAPV[s.caps[o]];
+    }
+    if (inb(x + 2 * dx, y + 2 * dy) && inb(x - dx, y - dy) && b[p + d] === c) {
+      const e1 = b[p - d], e2 = b[p + 2 * d];
+      if ((e1 === o && e2 === 0) || (e1 === 0 && e2 === o)) att -= 260;
+    }
+  }
+  return att + def * 0.9 - (Math.abs(x - 9) + Math.abs(y - 9)) * 0.4;
+}
+
+function genMoves(s, side, limit) {
+  const c = candidates(s);
+  const sc = c.map(p => ({ p, v: quickScore(s, p, side) }));
+  sc.sort((a, b) => b.v - a.v);
+  return sc.slice(0, limit).map(m => m.p);
+}
+
+let WID = [12, 10, 8, 6];
+function negamax(s, depth, alpha, beta, side, ply) {
+  if (depth === 0) return evaluate(s, side);
+  const moves = genMoves(s, side, WID[ply] || 6);
+  if (!moves.length) return 0;
+  let best = -Infinity;
+  for (const m of moves) {
+    const r = place(s, m, side);
+    const v = isWinAfter(s, m, side) ? WIN - ply : -negamax(s, depth - 1, -beta, -alpha, 3 - side, ply + 1);
+    unplace(s, r);
+    if (v > best) best = v;
+    if (v > alpha) alpha = v;
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+
+function moveValue(s, side, m, depth) {
+  const r = place(s, m, side);
+  let v;
+  if (isWinAfter(s, m, side)) v = WIN;
+  else if (depth <= 1) v = -evaluate(s, 3 - side);
+  else v = -negamax(s, depth - 1, -Infinity, Infinity, 3 - side, 1);
+  unplace(s, r);
+  return v;
+}
+
+function searchRoot(s, side, depth, widths, exact) {
+  WID = widths;
+  const moves = genMoves(s, side, widths[0]);
+  const res = []; let alpha = -Infinity;
+  for (const m of moves) {
+    const r = place(s, m, side);
+    let v;
+    if (isWinAfter(s, m, side)) v = WIN;
+    else if (depth <= 1) v = -evaluate(s, 3 - side);
+    else v = -negamax(s, depth - 1, -Infinity, exact ? Infinity : -alpha, 3 - side, 1);
+    unplace(s, r);
+    res.push({ p: m, v });
+    if (v > alpha) alpha = v;
+    if (v >= WIN) break;
+  }
+  res.sort((a, b) => b.v - a.v);
+  return res;
+}
+
+const ANALYSIS = { depth: 3, widths: [14, 9, 7] };
+function analyze(s, side) { return searchRoot(s, side, ANALYSIS.depth, ANALYSIS.widths, true); }
+function valueOfMove(s, side, list, p) {
+  const f = list.find(m => m.p === p);
+  if (f) return f.v;
+  WID = ANALYSIS.widths;
+  return moveValue(s, side, p, ANALYSIS.depth);
+}
+
+function aiChoose(s, side, level) {
+  if (!s.b.some(v => v)) return CENTER;
+  if (level === 'easy') {
+    const res = searchRoot(s, side, 1, [10], true);
+    if (res[0].v >= WIN) return res[0].p;
+    const ok = res.filter(m => m.v > res[0].v - 500).slice(0, 5);
+    const r = Math.random(), i = r < 0.4 ? 0 : r < 0.65 ? 1 : r < 0.82 ? 2 : r < 0.93 ? 3 : 4;
+    return ok[Math.min(i, ok.length - 1)].p;
+  }
+  if (level === 'medium') {
+    const res = searchRoot(s, side, 2, [12, 10], true);
+    const best = res[0].v;
+    const near = res.filter(m => m.v >= best - Math.max(25, Math.abs(best) * 0.04));
+    return near[Math.floor(Math.random() * near.length)].p;
+  }
+  return searchRoot(s, side, 5, [16, 12, 10, 8, 6], false)[0].p;
+}
+
+// Tactical helpers for the coach.
+function immediateWins(s, side) {
+  const out = [];
+  for (const q of candidates(s)) { const r = place(s, q, side); if (isWinAfter(s, q, side)) out.push(q); unplace(s, r); }
+  return out;
+}
+function captureCells(s, side) {
+  const b = s.b, o = 3 - side, out = [];
+  for (const p of candidates(s)) {
+    const x = p % N, y = (p / N) | 0;
+    for (const [dx, dy] of DIR8) {
+      if (!inb(x + 3 * dx, y + 3 * dy)) continue;
+      const d = dy * N + dx;
+      if (b[p + d] === o && b[p + 2 * d] === o && b[p + 3 * d] === side) { out.push(p); break; }
+    }
+  }
+  return out;
+}
+function openFourCells(s, side) {
+  const b = s.b, o = 3 - side, out = [];
+  for (const q of candidates(s)) {
+    b[q] = side;
+    const empties = new Set();
+    for (const wid of cellWin[q]) {
+      const k = wid * 5; let own = 0, opp = 0, e = -1;
+      for (let j = 0; j < 5; j++) { const v = b[W5A[k + j]]; if (v === side) own++; else if (v === o) opp++; else e = W5A[k + j]; }
+      if (own === 4 && !opp) empties.add(e);
+    }
+    b[q] = 0;
+    if (empties.size >= 2) out.push(q);
+  }
+  return out;
+}
+
+const winProb = v => v >= WIN / 2 ? 0.995 : v <= -WIN / 2 ? 0.005 : Math.min(0.99, Math.max(0.01, 1 / (1 + Math.exp(-v / 500))));
+
+function classify(drop, isBest, won, hasGoodNote) {
+  if (won) return 'win';
+  if (isBest || drop < 0.015) return hasGoodNote ? 'great' : 'best';
+  if (drop < 0.05) return 'good';
+  if (drop < 0.12) return 'inacc';
+  if (drop < 0.25) return 'mistake';
+  return 'blunder';
+}
+// ==ENGINE END==
+
+// ===== Game state & UI =====
+const YOU = 1, CPU = 2;
+const QUAL = {
+  win:     { label: 'Winning move!', icon: '★', cls: 'best' },
+  great:   { label: 'Great move!',   icon: '!!', cls: 'best' },
+  best:    { label: 'Best move',     icon: '✓', cls: 'best' },
+  good:    { label: 'Good move',     icon: '✓', cls: 'good' },
+  inacc:   { label: 'Inaccuracy',    icon: '?!', cls: 'inacc' },
+  mistake: { label: 'Mistake',       icon: '?', cls: 'mistake' },
+  blunder: { label: 'Blunder',       icon: '??', cls: 'blunder' },
+};
+const QCOLOR = { best: '#18a558', good: '#5aa832', inacc: '#d9a400', mistake: '#ef7d00', blunder: '#e0243c' };
+const STORE_KEY = 'pente-coach:v1';
+
+const $ = id => document.getElementById(id);
+const G = {
+  s: newState(), entries: [], turn: YOU, over: null, level: 'medium', first: 'you',
+  analysis: null, thinking: false, hint: null, better: null, alerts: true, sound: true,
+  hover: -1, touchSel: -1, anims: [], winLine: null, danger: { wins: [], caps: [], threes: [] }, oddsSeries: [0.5],
+};
+
+// ---- Persistence ----
+function serialize() {
+  return { level: G.level, first: G.first, alerts: G.alerts, sound: G.sound,
+    entries: G.entries.map(e => ({ p: e.p, c: e.c, q: e.q, notes: e.notes, odds: e.odds, better: e.better, before: e.before })) };
+}
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(serialize())); } catch (e) {} }
+function load() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { return null; } }
+
+// ---- Sound ----
+let actx = null;
+function tone(f1, f2, dur, vol, delay = 0) {
+  if (!G.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur * 0.7);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) {}
+}
+const sndPlace = () => tone(620, 170, 0.11, 0.22);
+const sndCapture = () => { tone(880, 600, 0.09, 0.15); tone(660, 420, 0.12, 0.15, 0.09); };
+const sndWin = () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.18, 0.14, i * 0.12)); };
+
+// ---- Canvas ----
+const cv = $('board'), ctx = cv.getContext('2d');
+const geo = { size: 0, cell: 0, off: 0, dpr: 1 };
+let wood = null;
+
+function buildWood() {
+  const { size, dpr } = geo;
+  wood = document.createElement('canvas');
+  wood.width = Math.round(size * dpr); wood.height = Math.round(size * dpr);
+  const w = wood.getContext('2d'); w.scale(dpr, dpr);
+  const g = w.createLinearGradient(0, 0, size, size);
+  g.addColorStop(0, '#ecc985'); g.addColorStop(0.5, '#e1b46a'); g.addColorStop(1, '#d4a058');
+  w.fillStyle = g; w.fillRect(0, 0, size, size);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 70; i++) {
+    const y0 = rnd() * size, amp = 3 + rnd() * 10, freq = 0.004 + rnd() * 0.01, ph = rnd() * 6;
+    w.strokeStyle = `rgba(${120 + rnd() * 30 | 0},${70 + rnd() * 20 | 0},25,${0.04 + rnd() * 0.07})`;
+    w.lineWidth = 0.6 + rnd() * 2.2; w.beginPath();
+    for (let x = 0; x <= size; x += 6) { const y = y0 + Math.sin(x * freq + ph) * amp + x * 0.08; x ? w.lineTo(x, y) : w.moveTo(x, y); }
+    w.stroke();
+  }
+  const v = w.createRadialGradient(size / 2, size / 2, size * 0.2, size / 2, size / 2, size * 0.75);
+  v.addColorStop(0, 'rgba(255,240,210,0.12)'); v.addColorStop(1, 'rgba(90,50,10,0.16)');
+  w.fillStyle = v; w.fillRect(0, 0, size, size);
+}
+
+function resize() {
+  const rect = $('boardWrap').getBoundingClientRect();
+  const size = Math.floor(Math.min(rect.width, rect.height || rect.width));
+  if (!size) return;
+  geo.dpr = Math.min(window.devicePixelRatio || 1, 3);
+  geo.size = size;
+  geo.cell = size / (N - 1 + 2.3);
+  geo.off = geo.cell * 1.15;
+  cv.width = Math.round(size * geo.dpr); cv.height = Math.round(size * geo.dpr);
+  buildWood();
+  draw();
+}
+const pt = p => [geo.off + (p % N) * geo.cell, geo.off + Math.floor(p / N) * geo.cell];
+
+function stone(x, y, r, color, alpha = 1, scale = 1) {
+  const rr = r * scale;
+  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.shadowColor = 'rgba(30,15,0,0.45)'; ctx.shadowBlur = rr * 0.35; ctx.shadowOffsetX = rr * 0.1; ctx.shadowOffsetY = rr * 0.16;
+  const g = ctx.createRadialGradient(x - rr * 0.35, y - rr * 0.38, rr * 0.08, x, y, rr);
+  if (color === YOU) { g.addColorStop(0, '#74787e'); g.addColorStop(0.32, '#2b2e33'); g.addColorStop(1, '#060708'); }
+  else { g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, '#f0f2f4'); g.addColorStop(1, '#b9c0c7'); }
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowColor = 'transparent';
+  if (color === CPU) { ctx.strokeStyle = 'rgba(40,40,45,0.45)'; ctx.lineWidth = Math.max(1, rr * 0.06); ctx.stroke(); }
+  ctx.restore();
+}
+function ring(p, color, width, radiusMul, dash, alpha = 1) {
+  const [x, y] = pt(p), r = geo.cell * 0.46 * radiusMul;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = width;
+  if (dash) ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+}
+
+let rafId = 0;
+function draw() {
+  if (!geo.size) return;
+  const { size, cell, off, dpr } = geo, now = performance.now(), R = cell * 0.46;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, size, size);
+  ctx.drawImage(wood, 0, 0, size, size);
+
+  // grid
+  ctx.strokeStyle = 'rgba(64,38,12,0.75)'; ctx.lineWidth = Math.max(1, cell * 0.035);
+  ctx.beginPath();
+  for (let i = 0; i < N; i++) {
+    const a = off + i * cell + 0.5 * 0;
+    ctx.moveTo(off, a); ctx.lineTo(off + (N - 1) * cell, a);
+    ctx.moveTo(a, off); ctx.lineTo(a, off + (N - 1) * cell);
+  }
+  ctx.stroke();
+  ctx.lineWidth = Math.max(2, cell * 0.07); ctx.strokeRect(off, off, (N - 1) * cell, (N - 1) * cell);
+  ctx.fillStyle = 'rgba(64,38,12,0.85)';
+  for (const i of [3, 9, 15]) for (const j of [3, 9, 15]) {
+    ctx.beginPath(); ctx.arc(off + i * cell, off + j * cell, cell * (i === 9 && j === 9 ? 0.16 : 0.12), 0, Math.PI * 2); ctx.fill();
+  }
+  // coordinates
+  ctx.fillStyle = 'rgba(70,42,14,0.85)';
+  ctx.font = `700 ${Math.max(9, cell * 0.36)}px "Atkinson Hyperlegible", system-ui, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let i = 0; i < N; i++) {
+    ctx.fillText(COLS[i], off + i * cell, off * 0.45);
+    ctx.fillText(COLS[i], off + i * cell, size - off * 0.45);
+    ctx.fillText(String(N - i), off * 0.45, off + i * cell);
+    ctx.fillText(String(N - i), size - off * 0.45, off + i * cell);
+  }
+
+  let animating = false;
+  // danger alerts (only on your turn)
+  if (G.alerts && G.turn === YOU && !G.over && !G.thinking) {
+    const pulse = 0.55 + 0.45 * Math.sin(now / 260); animating = true;
+    if (!G.danger.wins.length) for (const p of G.danger.threes) {
+      ring(p, '#f2b600', Math.max(3, cell * 0.11), 0.8, null, 0.65 + 0.35 * pulse);
+    }
+    for (const p of G.danger.caps) if (!G.danger.wins.includes(p)) {
+      const [x, y] = pt(p);
+      ctx.save(); ctx.globalAlpha = 0.18 + 0.14 * pulse; ctx.fillStyle = '#ff8a00';
+      ctx.beginPath(); ctx.arc(x, y, R * 0.8, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      ring(p, '#ff7a00', Math.max(3, cell * 0.11), 0.8, [cell * 0.16, cell * 0.08], 1);
+    }
+    for (const p of G.danger.wins) {
+      const [x, y] = pt(p);
+      ctx.save(); ctx.globalAlpha = 0.25 + 0.2 * pulse; ctx.fillStyle = '#e0242f';
+      ctx.beginPath(); ctx.arc(x, y, R * 0.95, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      ring(p, '#e0242f', Math.max(3, cell * 0.11), 0.92, null, 1);
+    }
+  }
+  // better move from your last mistake
+  if (G.better != null && !G.s.b[G.better]) {
+    const [x, y] = pt(G.better);
+    ring(G.better, '#18a558', Math.max(2.5, cell * 0.09), 0.85, [cell * 0.12, cell * 0.08], 0.95);
+    ctx.save(); ctx.fillStyle = '#18a558'; ctx.globalAlpha = 0.9;
+    ctx.font = `800 ${cell * 0.42}px "Atkinson Hyperlegible", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('✓', x, y + cell * 0.02); ctx.restore();
+  }
+  // hint
+  if (G.hint != null && !G.s.b[G.hint]) {
+    const [x, y] = pt(G.hint), pulse = 0.5 + 0.5 * Math.sin(now / 200); animating = true;
+    ctx.save(); ctx.fillStyle = '#18a558'; ctx.globalAlpha = 0.35 + 0.3 * pulse;
+    ctx.beginPath(); ctx.arc(x, y, R * (0.75 + 0.25 * pulse), 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    ring(G.hint, '#0e7a3e', Math.max(3, cell * 0.1), 1.05, null, 1);
+  }
+
+  // stones
+  const b = G.s.b;
+  for (let p = 0; p < NN; p++) {
+    if (!b[p]) continue;
+    const [x, y] = pt(p);
+    let scale = 1;
+    const a = G.anims.find(a => a.type === 'drop' && a.p === p);
+    if (a) { const t = Math.min(1, (now - a.t0) / 170); scale = 1.25 - 0.25 * t; if (t < 1) animating = true; }
+    stone(x, y, R, b[p], 1, scale);
+  }
+  // captured stones fading out
+  for (const a of G.anims) if (a.type === 'cap') {
+    const t = (now - a.t0) / 550;
+    if (t < 1) { animating = true; for (const p of a.cells) { const [x, y] = pt(p); stone(x, y, R, a.color, 1 - t, 1 + t * 0.4); } }
+  }
+  G.anims = G.anims.filter(a => now - a.t0 < 600);
+
+  // marks on last moves
+  const last = G.entries[G.entries.length - 1];
+  const lastYou = [...G.entries].reverse().find(e => e.c === YOU);
+  if (lastYou && lastYou.q && b[lastYou.p] === YOU) {
+    ring(lastYou.p, QCOLOR[QUAL[lastYou.q].cls], Math.max(3, cell * 0.12), 1.2, null, 1);
+  }
+  if (last && b[last.p]) {
+    const [x, y] = pt(last.p);
+    ctx.fillStyle = last.c === YOU ? '#ff5a5a' : '#e02020';
+    ctx.beginPath(); ctx.arc(x, y, R * 0.24, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // winning line
+  if (G.winLine) {
+    const [x1, y1] = pt(G.winLine[0]), [x2, y2] = pt(G.winLine[G.winLine.length - 1]);
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = R * 0.5; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = R * 0.32; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.restore();
+  }
+
+  // ghost / touch preview
+  if (G.turn === YOU && !G.over && !G.thinking) {
+    const p = G.touchSel >= 0 ? G.touchSel : G.hover;
+    if (p >= 0 && !b[p]) {
+      const [x, y] = pt(p);
+      stone(x, y, R, YOU, G.touchSel >= 0 ? 0.7 : 0.45);
+      if (G.touchSel >= 0) { animating = true; ring(p, '#2457d6', Math.max(3, cell * 0.1), 1.15 + 0.08 * Math.sin(now / 180), null, 1); }
+    }
+  }
+
+  cancelAnimationFrame(rafId);
+  if (animating || G.anims.length) rafId = requestAnimationFrame(draw);
+}
+
+function cellFromEvent(e) {
+  const r = cv.getBoundingClientRect();
+  const sx = geo.size / r.width;
+  const x = (e.clientX - r.left) * sx, y = (e.clientY - r.top) * sx;
+  const i = Math.round((x - geo.off) / geo.cell), j = Math.round((y - geo.off) / geo.cell);
+  if (!inb(i, j)) return -1;
+  const dx = x - (geo.off + i * geo.cell), dy = y - (geo.off + j * geo.cell);
+  if (dx * dx + dy * dy > (geo.cell * 0.62) ** 2) return -1;
+  return j * N + i;
+}
+
+// ---- UI updates ----
+function setStatus() {
+  const st = $('status'), dot = st.querySelector('.dot'), t = $('statusText');
+  st.classList.toggle('thinking', G.thinking);
+  if (G.over) {
+    dot.className = 'dot ' + (G.over.winner === YOU ? 'you' : 'cpu');
+    t.textContent = G.over.winner === YOU ? 'You won! 🎉' : G.over.winner === CPU ? 'The computer won' : 'Draw';
+  } else if (G.thinking) { dot.className = 'dot cpu'; t.textContent = 'Computer is thinking…'; }
+  else { dot.className = 'dot you'; t.textContent = G.touchSel >= 0 ? 'Tap the same spot again to place' : 'Your turn: place a black stone'; }
+}
+function setOdds(p) {
+  const you = Math.round(p * 100);
+  $('pYou').textContent = you + '%'; $('pCpu').textContent = (100 - you) + '%';
+  $('barYou').style.width = (p * 100) + '%';
+  $('bar').setAttribute('aria-label', `Your chance to win: ${you} percent`);
+  let v;
+  if (G.over) v = G.over.winner === YOU ? 'Game over: you won' : 'Game over: the computer won';
+  else if (p >= 0.9) v = "You're winning. Finish it off!";
+  else if (p >= 0.62) v = "You're ahead";
+  else if (p > 0.53) v = "You're slightly ahead";
+  else if (p >= 0.47) v = 'Even game';
+  else if (p > 0.38) v = 'The computer is slightly ahead';
+  else if (p > 0.1) v = 'The computer is ahead';
+  else v = 'The computer is winning. Look for a block or capture!';
+  $('verdict').textContent = v;
+  drawSpark();
+}
+function drawSpark() {
+  const svg = $('spark'), s = G.oddsSeries, n = Math.max(2, s.length);
+  const X = i => (i / (n - 1)) * 298 + 1, Y = v => 62 - v * 60;
+  const pts = s.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const lastX = X(s.length - 1), lastY = Y(s[s.length - 1]);
+  svg.innerHTML = `
+    <line x1="0" x2="300" y1="32" y2="32" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+    ${s.length > 1 ? `<polygon points="${X(0)},62 ${pts} ${lastX},62" fill="var(--accent)" opacity=".14"/>
+    <polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` : ''}
+    <circle cx="${lastX}" cy="${lastY}" r="4" fill="var(--accent)" vector-effect="non-scaling-stroke"/>`;
+}
+function setFeedback(e) {
+  const badge = $('fbBadge'), notes = $('fbNotes');
+  if (!e) {
+    badge.className = 'badge q-none'; badge.textContent = '?';
+    $('fbTitle').textContent = G.entries.length ? 'Your move next' : 'Make your first move';
+    $('fbSub').textContent = G.entries.length ? 'The computer opened in the center.' : 'Tap any point near the middle of the board.';
+    notes.innerHTML = ''; return;
+  }
+  const q = QUAL[e.q];
+  badge.className = 'badge q-' + q.cls; badge.textContent = q.icon;
+  $('fbTitle').textContent = q.label; $('fbTitle').className = 'fb-title c-' + q.cls;
+  const b = Math.round(e.before * 100), a = Math.round(e.odds * 100);
+  $('fbSub').textContent = `${cellName(e.p)} · Win chance ${b}% → ${a}%`;
+  notes.innerHTML = '';
+  for (const n of e.notes) { const li = document.createElement('li'); li.className = n.tone; li.textContent = n.text; notes.appendChild(li); }
+}
+function setCaps() {
+  for (const [id, c] of [['capsYou', YOU], ['capsCpu', CPU]]) {
+    const el = $(id); el.innerHTML = '';
+    for (let i = 0; i < 5; i++) { const d = document.createElement('span'); d.className = 'pip' + (i < G.s.caps[c] ? ' on' : '') + (c === CPU ? ' cpu' : ''); el.appendChild(d); }
+    el.setAttribute('aria-label', `${G.s.caps[c]} of 5 pairs captured`);
+  }
+}
+function setHistory() {
+  const ol = $('hist'); ol.innerHTML = '';
+  $('histEmpty').hidden = G.entries.length > 0;
+  G.entries.forEach((e, i) => {
+    const li = document.createElement('li');
+    const q = e.q ? QUAL[e.q] : null;
+    li.innerHTML = `<span class="n">${i + 1}.</span><span class="stone-ico ${e.c === YOU ? 'you' : 'cpu'}"></span><span>${cellName(e.p)}</span>` +
+      `<span class="tag ${q ? 'c-' + q.cls : ''}">${q ? q.icon + ' ' + q.label : 'Computer' + (e.capN ? ' · captured ' + e.capN : '')}</span>`;
+    ol.appendChild(li);
+  });
+  ol.scrollTop = ol.scrollHeight;
+}
+function setWarn() {
+  const w = $('warn');
+  if (G.over || G.turn !== YOU || G.thinking || !G.alerts) { w.hidden = true; return; }
+  const { wins, caps, threes } = G.danger;
+  if (wins.length) {
+    w.className = 'warn'; w.hidden = false;
+    w.textContent = `⚠ The computer can win at ${wins.map(cellName).join(', ')}. Block it or win first!`;
+  } else if (threes.length) {
+    w.className = 'warn'; w.hidden = false;
+    w.textContent = `⚠ The computer has an open three. Block it at ${threes.slice(0, 3).map(cellName).join(' or ')} before it becomes an unstoppable four.`;
+  } else if (caps.length) {
+    w.className = 'warn mild'; w.hidden = false;
+    w.textContent = `Watch out: the computer can capture a pair of yours by playing ${caps.slice(0, 3).map(cellName).join(', ')}.`;
+  } else w.hidden = true;
+}
+function setButtons() {
+  $('hintBtn').disabled = !!G.over || G.turn !== YOU || G.thinking;
+  $('undoBtn').disabled = G.thinking || !G.entries.some(e => e.c === YOU);
+}
+function refresh() { setStatus(); setCaps(); setHistory(); setWarn(); setButtons(); draw(); }
+
+// ---- Game flow ----
+function finish(winner, how) {
+  G.over = { winner, how };
+  G.hint = null; G.touchSel = -1;
+  setOdds(winner === YOU ? 1 : winner === CPU ? 0 : 0.5);
+  $('resultTitle').textContent = winner === YOU ? 'You win!' : winner === CPU ? 'The computer wins' : 'Draw';
+  $('resultText').textContent = how;
+  $('result').hidden = false;
+  if (winner === YOU) sndWin();
+  refresh(); save();
+}
+
+function applyMove(p, c) {
+  const r = place(G.s, p, c);
+  G.anims.push({ type: 'drop', p, t0: performance.now() });
+  if (r.cap) { G.anims.push({ type: 'cap', cells: r.cap, color: 3 - c, t0: performance.now() }); sndCapture(); } else sndPlace();
+  return r;
+}
+function checkEnd(r) {
+  const line = fiveLine(G.s.b, r.p, r.c);
+  const who = r.c === YOU ? 'You' : 'The computer';
+  if (line) { G.winLine = line; finish(r.c, `${who} got five in a row.`); return true; }
+  if (G.s.caps[r.c] >= 5) { finish(r.c, `${who} captured five pairs.`); return true; }
+  if (!G.s.b.includes(0)) { finish(0, 'The board is full.'); return true; }
+  return false;
+}
+
+function startYourTurn() {
+  G.turn = YOU; G.thinking = false; G.analysis = null; G.hint = null;
+  G.danger = { wins: [], caps: [], threes: [] };
+  refresh();
+  setTimeout(() => {
+    if (G.turn !== YOU || G.over) return;
+    ensureAnalysis();
+    G.danger = { wins: immediateWins(G.s, CPU), caps: captureCells(G.s, CPU), threes: openFourCells(G.s, CPU) };
+    const p = winProb(G.analysis[0] ? G.analysis[0].v : 0);
+    if (G.entries.length && G.oddsSeries.length === G.entries.length) G.oddsSeries.push(p);
+    setOdds(p); setWarn(); draw();
+  }, 30);
+}
+function ensureAnalysis() {
+  if (!G.analysis) G.analysis = G.s.b.some(v => v) ? analyze(G.s, YOU) : [{ p: CENTER, v: 0 }];
+  return G.analysis;
+}
+
+function playerMove(p) {
+  if (G.over || G.turn !== YOU || G.thinking || G.s.b[p]) return;
+  const s = G.s, list = ensureAnalysis();
+  const bestV = list[0] ? list[0].v : 0;
+  const before = winProb(bestV);
+  const playedV = s.b.some(v => v) ? valueOfMove(s, YOU, list, p) : 0;
+  const pre = { hW: immediateWins(s, YOU), aW: immediateWins(s, CPU), aC: captureCells(s, CPU), aO: openFourCells(s, CPU), hO: openFourCells(s, YOU) };
+
+  const r = applyMove(p, YOU);
+  const won = isWinAfter(s, p, YOU);
+  const notes = [];
+  if (r.cap) notes.push({ tone: 'good', text: `You captured a pair! That's ${s.caps[YOU]} of 5.` });
+  if (!won) {
+    const post = { hW: immediateWins(s, YOU), aW: immediateWins(s, CPU), aC: captureCells(s, CPU), aO: openFourCells(s, CPU), hO: openFourCells(s, YOU) };
+    if (pre.hW.length) notes.push({ tone: 'bad', text: `You missed a win at ${cellName(pre.hW[0])}.` });
+    if (post.aW.length) notes.push({ tone: 'bad', text: pre.aW.length ? `You needed to block at ${cellName(post.aW[0])}. The computer can win there now.` : `This lets the computer win at ${cellName(post.aW[0])}.` });
+    else if (pre.aW.length) notes.push({ tone: 'good', text: "You blocked the computer's winning threat." });
+    if (!post.aW.length) {
+      if (post.hW.length >= 2) notes.push({ tone: 'good', text: 'You have two ways to win next turn. The computer cannot block both!' });
+      else if (post.hW.length) notes.push({ tone: 'good', text: `You threaten to win at ${cellName(post.hW[0])}. The computer has to answer.` });
+      else if (post.hO.length > pre.hO.length) notes.push({ tone: 'good', text: 'You built an open three. One more stone makes an open four.' });
+    }
+    if (pre.aO.length && post.aO.length < pre.aO.length && !post.aW.length) notes.push({ tone: 'good', text: "You cut off the computer's open three." });
+    else if (post.aO.length && !post.aW.length && !post.hW.length) notes.push({ tone: 'bad', text: `The computer has an open three. If it plays ${cellName(post.aO[0])}, it gets an open four you can't stop.` });
+    if (pre.aC.includes(p)) notes.push({ tone: 'good', text: 'You protected your pair from capture.' });
+    const newCaps = post.aC.filter(q => !pre.aC.includes(q));
+    if (newCaps.length) notes.push({ tone: 'bad', text: `Careful: the computer can now capture by playing ${cellName(newCaps[0])}.` });
+  }
+  const after = won ? 0.995 : winProb(playedV);
+  const drop = Math.max(0, before - after);
+  const isBest = list[0] && (list[0].p === p || playedV >= bestV);
+  const q = classify(drop, isBest, won, notes.some(n => n.tone === 'good'));
+  let better = null;
+  if (!won && (q === 'inacc' || q === 'mistake' || q === 'blunder') && list[0] && list[0].p !== p) {
+    better = list[0].p;
+    notes.push({ tone: 'info', text: `A stronger move was ${cellName(better)} (marked with a green ✓ on the board).` });
+  }
+  if (!notes.length && (q === 'best' || q === 'good')) notes.push({ tone: 'info', text: q === 'best' ? 'That matches the coach’s top choice.' : 'A solid move. The top choice was only a little better.' });
+
+  const e = { p, c: YOU, cap: r.cap, q, notes: notes.slice(0, 4), odds: after, before, better };
+  G.entries.push(e);
+  G.oddsSeries.push(after);
+  G.better = better; G.hint = null; G.touchSel = -1; G.analysis = null;
+  setFeedback(e); setOdds(after);
+  if (checkEnd(r)) return;
+  G.turn = CPU; G.thinking = true; refresh(); save();
+  setTimeout(cpuMove, 420);
+}
+
+function cpuMove() {
+  if (G.over) return;
+  const p = aiChoose(G.s, CPU, G.level);
+  const r = applyMove(p, CPU);
+  G.entries.push({ p, c: CPU, cap: r.cap, capN: r.cap ? r.cap.length / 2 : 0, q: null, notes: [], odds: null, before: null, better: null });
+  G.thinking = false;
+  if (checkEnd(r)) return;
+  save();
+  startYourTurn();
+}
+
+function newGame(fromSettings = true) {
+  if (fromSettings) { G.level = $('level').value; G.first = $('first').value; }
+  G.s = newState(); G.entries = []; G.over = null; G.winLine = null; G.better = null; G.hint = null;
+  G.analysis = null; G.anims = []; G.touchSel = -1; G.oddsSeries = [0.5];
+  $('result').hidden = true;
+  setFeedback(null); setOdds(0.5);
+  if (G.first === 'cpu') { G.turn = CPU; G.thinking = true; refresh(); setTimeout(cpuMove, 450); }
+  else startYourTurn();
+  save();
+}
+
+function rebuild(entries) {
+  G.s = newState(); G.entries = []; G.over = null; G.winLine = null; G.oddsSeries = [0.5];
+  let lastR = null;
+  for (const e of entries) {
+    const r = place(G.s, e.p, e.c);
+    G.entries.push({ ...e, cap: r.cap, capN: r.cap ? r.cap.length / 2 : 0 });
+    if (e.c === YOU && e.odds != null) G.oddsSeries.push(e.odds);
+    else if (e.c === CPU && G.oddsSeries.length < G.entries.length + 1) G.oddsSeries.push(G.oddsSeries[G.oddsSeries.length - 1]);
+    lastR = r;
+  }
+  return lastR;
+}
+
+function undo() {
+  if (G.thinking) return;
+  let i = G.entries.length - 1;
+  while (i >= 0 && G.entries[i].c !== YOU) i--;
+  if (i < 0) return;
+  const keep = G.entries.slice(0, i);
+  rebuild(keep);
+  $('result').hidden = true;
+  G.better = null; G.hint = null;
+  const lastYou = [...G.entries].reverse().find(e => e.c === YOU);
+  setFeedback(lastYou || null);
+  setOdds(G.oddsSeries[G.oddsSeries.length - 1]);
+  G.oddsSeries.length = Math.min(G.oddsSeries.length, G.entries.length + 1);
+  startYourTurn();
+  save();
+}
+
+function showHint() {
+  if (G.over || G.turn !== YOU || G.thinking) return;
+  const list = ensureAnalysis();
+  G.hint = list[0] ? list[0].p : CENTER;
+  G.better = null;
+  $('fbNotes').insertAdjacentHTML('afterbegin', `<li class="good">Hint: try ${cellName(G.hint)}, the pulsing green spot.</li>`);
+  draw();
+}
+
+// ---- Input ----
+let lastPointerType = 'mouse';
+cv.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
+  const p = cellFromEvent(e);
+  if (p !== G.hover) { G.hover = p; draw(); }
+});
+cv.addEventListener('pointerleave', () => { G.hover = -1; draw(); });
+cv.addEventListener('pointerdown', e => { lastPointerType = e.pointerType; });
+cv.addEventListener('click', e => {
+  const p = cellFromEvent(e);
+  if (p < 0 || G.s.b[p] || G.over || G.turn !== YOU || G.thinking) return;
+  if (lastPointerType === 'touch' || lastPointerType === 'pen') {
+    if (G.touchSel === p) { playerMove(p); }
+    else { G.touchSel = p; setStatus(); draw(); }
+    return;
+  }
+  playerMove(p);
+});
+cv.addEventListener('keydown', e => {
+  const k = e.key;
+  let p = G.hover >= 0 ? G.hover : CENTER;
+  let x = p % N, y = Math.floor(p / N);
+  if (k === 'ArrowLeft') x = Math.max(0, x - 1);
+  else if (k === 'ArrowRight') x = Math.min(N - 1, x + 1);
+  else if (k === 'ArrowUp') y = Math.max(0, y - 1);
+  else if (k === 'ArrowDown') y = Math.min(N - 1, y + 1);
+  else if (k === 'Enter' || k === ' ') { e.preventDefault(); if (G.hover >= 0) playerMove(G.hover); return; }
+  else return;
+  e.preventDefault(); G.hover = y * N + x; draw();
+});
+
+$('newBtn').addEventListener('click', () => newGame(true));
+$('resultNew').addEventListener('click', () => newGame(true));
+$('undoBtn').addEventListener('click', undo);
+$('hintBtn').addEventListener('click', showHint);
+$('alerts').addEventListener('change', e => { G.alerts = e.target.checked; setWarn(); draw(); save(); });
+$('sound').addEventListener('change', e => { G.sound = e.target.checked; save(); });
+$('level').addEventListener('change', e => {
+  G.level = e.target.value; save();
+  $('ctlNote').textContent = 'Strength changed. It applies from the computer’s next move.';
+});
+$('first').addEventListener('change', () => { $('ctlNote').textContent = 'Press New game to start with this setting.'; });
+
+new ResizeObserver(resize).observe($('boardWrap'));
+window.addEventListener('resize', resize);
+
+// ---- Boot ----
+function start(data) {
+  const saved = (data && data.entries) ? data : load();
+  if (saved) {
+    G.level = saved.level || 'medium'; G.first = saved.first || 'you';
+    G.alerts = saved.alerts !== false; G.sound = saved.sound !== false;
+  }
+  $('level').value = G.level; $('first').value = G.first;
+  $('alerts').checked = G.alerts; $('sound').checked = G.sound;
+  resize();
+  if (saved && saved.entries && saved.entries.length) {
+    const r = rebuild(saved.entries);
+    const lastYou = [...G.entries].reverse().find(e => e.c === YOU);
+    setFeedback(lastYou || null);
+    setOdds(G.oddsSeries[G.oddsSeries.length - 1]);
+    const line = fiveLine(G.s.b, r.p, r.c);
+    if (line || G.s.caps[r.c] >= 5) { G.winLine = line; finish(r.c, line ? 'Five in a row.' : 'Five captures.'); return; }
+    if (r.c === YOU) { G.turn = CPU; G.thinking = true; refresh(); setTimeout(cpuMove, 300); }
+    else startYourTurn();
+  } else newGame(false);
+}
+window.claude?.hot?.snapshot?.(() => serialize());
+const hot = window.claude?.hot;
+hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
+</script>
+</body>
+</html>
