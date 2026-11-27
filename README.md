@@ -1,6 +1,10 @@
 # Pente Coach
 
-A Pente game you play in the browser against the computer. Open `index.html` in any browser; no install needed.
+A Pente game you play in the browser against the computer.
+
+**Play online:** https://codjdn.github.io/Pente/
+
+You can also open `index.html` in any browser; no install needed.
 
 - **Three strength levels**: Easy, Medium and Hard.
 - **Win odds**: a live "chance to win" meter, plus a chart of how your odds changed during the game.
@@ -10,3 +14,7 @@ A Pente game you play in the browser against the computer. Open `index.html` in 
 - Works with a mouse, a keyboard (arrow keys and Enter) or a touchscreen (tap to preview, tap again to place). Your game is saved in the browser.
 
 Rules: get five stones in a row, or capture five pairs. You capture by trapping exactly two enemy stones between two of yours.
+
+## Publishing
+
+The workflow in `.github/workflows/pages.yml` publishes `index.html` to GitHub Pages on every push. One-time setup: in the repository's **Settings → Pages**, set **Source** to **GitHub Actions**.
