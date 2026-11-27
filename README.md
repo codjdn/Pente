@@ -17,4 +17,4 @@ Rules: get five stones in a row, or capture five pairs. You capture by trapping 
 
 ## Publishing
 
-The workflow in `.github/workflows/pages.yml` publishes `index.html` to GitHub Pages on every push. One-time setup: in the repository's **Settings → Pages**, set **Source** to **GitHub Actions**.
+GitHub Pages serves this branch's `index.html` at https://codjdn.github.io/Pente/. Every push updates the live game within a minute or two.
